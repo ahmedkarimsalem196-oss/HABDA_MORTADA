@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Astro Games</title>
+  <style>
+    body { margin:0; min-height:100vh; background:#0b1030 url('Screenshot_20261226_185630_Google.jpg') center/cover fixed; color:white; font-family:sans-serif; text-align:center; }
+    .screen { display:none; min-height:100vh; flex-direction:column; align-items:center; justify-content:center; gap:20px; background:rgba(0,0,0,.55); padding:20px; box-sizing:border-box; }
+    .screen.on { display:flex; }
+    h1 { font-size:44px; margin:0; }
+    .btn { font-size:24px; font-weight:bold; padding:14px 40px; border:0; border-radius:40px; background:#ffd700; color:#000; cursor:pointer; text-decoration:none; }
+    .card { font-size:22px; padding:16px 30px; border:2px solid #ffd700; border-radius:16px; background:rgba(0,0,0,.6); color:#fff; cursor:pointer; min-width:220px; }
+  </style>
+</head>
+<body>
+  <div class="screen on" id="home">
+    <h1>Astro Games</h1>
+    <button class="btn" onclick="show('modes')">Play Now</button>
+  </div>
+
+  <div class="screen" id="modes">
+    <h1>اختار المود</h1>
+    <button class="card" onclick="show('auction')">مود المزاد</button>
+    <a class="card" href="game.html">هبدة مرتدة</a>
+    <button class="btn" onclick="show('home')">رجوع</button>
+  </div>
+
+  <div class="screen" id="auction">
+    <h1>مود المزاد</h1>
+    <button class="card" onclick="soon()">مزاد 100 مليون</button>
+    <button class="card" onclick="soon()">مزاد 500 مليون</button>
+    <button class="card" onclick="soon()">مزاد مليار</button>
+    <p id="soonmsg" style="color:#ffd700"></p>
+    <button class="btn" onclick="show('modes')">رجوع</button>
+  </div>
+
+  <script>
+    function show(id) {
+      document.querySelectorAll('.screen').forEach((s) => s.classList.remove('on'));
+      document.getElementById(id).classList.add('on');
+    }
+    function soon() { document.getElementById('soonmsg').textContent = 'المزاد قريبًا!'; }
+  </script>
+</body>
+</html>
