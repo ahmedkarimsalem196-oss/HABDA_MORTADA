@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Astro Games</title>
+<style>
+body{margin:0;background:#0b1030 url('Screenshot_20261226_185630_Google.jpg') center/cover fixed;color:#fff;font-family:sans-serif;text-align:center}
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#0008}
+#home,.screen:target{display:flex}
+.screen:target ~ #home{display:none}
+.btn{font-size:22px;font-weight:bold;padding:13px 36px;border-radius:30px;background:#ffd700;color:#000;text-decoration:none;min-width:180px}
+footer{position:fixed;bottom:8px;width:100%;font-size:13px}
+</style></head>
+<body>
+<div class="screen" id="modes"><h1>اختار المود</h1>
+  <a class="btn" href="#auction">مود المزاد</a>
+  <a class="btn" href="game.html">هبدة مرتدة</a>
+</div>
+<div class="screen" id="auction"><h1>مود المزاد</h1>
+  <a class="btn" href="auction.html?b=100">مزاد 100 مليون</a>
+  <a class="btn" href="auction.html?b=500">مزاد 500 مليون</a>
+  <a class="btn" href="auction.html?b=1000">مزاد مليار</a>
+  <a class="btn" href="#modes">رجوع</a>
+</div>
+<div class="screen" id="home"><h1>Astro Games</h1><a class="btn" href="#modes">Play Now</a></div>
+<footer dir="ltr">By Ahmed Karim • By Farid Ismail • By Eyad ElSaka</footer>
+</body></html>
