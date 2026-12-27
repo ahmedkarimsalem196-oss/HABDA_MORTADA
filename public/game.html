@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>هبدة مرتدة</title>
+  <style>
+    body { margin:0; min-height:100vh; text-align:center; font-family:sans-serif; color:white; background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),url('Screenshot_20261226_185630_Google.jpg') center/cover fixed; }
+    .box { padding:20px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+    #game { display:none; }
+    input { font-size:20px; padding:10px; border-radius:10px; border:0; text-align:center; }
+    .btn { font-size:22px; font-weight:bold; padding:12px 34px; border:0; border-radius:30px; background:#ffd700; color:#000; cursor:pointer; }
+    #buzz { font-size:40px; padding:26px 50px; }
+    #giveup { font-size:18px; padding:10px 24px; background:#ccc; }
+  </style>
+</head>
+<body>
+  <div class="box" id="lobby">
+    <h1>هبدة مرتدة</h1>
+    <input id="name" placeholder="اسمك" />
+    <button class="btn" id="create">إنشاء روم</button>
+    <p>أو ادخل بكود روم:</p>
+    <input id="code" placeholder="الكود" maxlength="4" style="text-transform:uppercase" />
+    <button class="btn" id="join">دخول</button>
+    <p id="err" style="color:#ff8080"></p>
+    <a href="index.html" style="color:#ffd700">رجوع</a>
+  </div>
+
+  <div class="box" id="game">
+    <h3>كود الروم: <span id="roomcode" style="color:#ffd700;font-size:30px"></span></h3>
+    <p>ابعت الكود لصحابك (لحد 4 لاعبين)</p>
+    <h2 id="q" style="white-space:pre-line">استنى السؤال...</h2>
+    <input id="ans" placeholder="اكتب الإجابة" />
+    <button class="btn" id="buzz">هبد!</button>
+    <button class="btn" id="giveup">استسلم</button>
+    <p id="msg"></p>
+    <pre id="scores"></pre>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const $ = (id) => document.getElementById(id);
+    const getName = () => $('name').value.trim() || 'لاعب';
+    const show = (s) => (s || '').toString();
+    const fmt = (s) => Object.entries(s).map(([n, v]) => n + ': ' + v).join('\n');
+
+    $('create').onclick = () => socket.emit('create_room', getName());
+    $('join').onclick = () => socket.emit('join_room', { code: $('code').value, name: getName() });
+    $('buzz').onclick = () => socket.emit('buzz', $('ans').value);
+    $('giveup').onclick = () => socket.emit('giveup');
+
+    socket.on('join_error', (m) => ($('err').textContent = m));
+    socket.on('joined', (code) => {
+      $('lobby').style.display = 'none';
+      $('game').style.display = 'flex';
+      $('roomcode').textContent = code;
+    });
+    socket.on('question', (t) => { $('q').textContent = t; $('msg').textContent = ''; $('ans').value = ''; });
+    socket.on('scores', (s) => ($('scores').textContent = fmt(s)));
+    socket.on('result', (r) => {
+      if (r.timeout) $('msg').textContent = 'محدش عرف! الإجابة: ' + r.answer;
+      else $('msg').textContent = r.name + (r.correct ? ' جاوب صح!' : ' غلط!');
+      $('scores').textContent = fmt(r.scores);
+    });
+  </script>
+</body>
+</html>
