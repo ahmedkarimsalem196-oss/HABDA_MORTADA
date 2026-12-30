@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;padding:35px 15px;min-height:100vh;text-align:center;font-family:sans-serif;color:#fff;background:#222 center/cover fixed}
+input,button{font-size:20px;padding:10px 18px;margin:5px;border:0;border-radius:12px}
+button{background:#ffd700;font-weight:bold}
+.card{display:inline-block;width:160px;padding:14px;border-radius:16px 16px 40px 40px;color:#111;font-weight:bold;font-size:20px}
+.mini{display:inline-block;margin:3px;padding:4px 10px;border-radius:10px;color:#111;font-size:14px;font-weight:bold}
+.gold{background:#e8bb35}.silver{background:#c3cad2}.bronze{background:#c88a55}
+</style></head>
+<body>
+<h2 id="title"></h2>
+<div id="lobby">
+  <input id="name" placeholder="اسمك"><br><button id="create">إنشاء روم</button><br>
+  <input id="code" placeholder="الكود"><button id="join">دخول روم</button>
+</div>
+<div id="game" hidden>
+  <h3 id="info"></h3><button id="start">ابدأ المزاد</button>
+  <div id="cardbox"></div><h3 id="price"></h3>
+  <div id="controls"><input id="amount" type="number" placeholder="المبلغ بالمليون"><br><button id="bid">زايد</button><button id="skip">Skip</button></div>
+  <p id="msg"></p><div id="teams"></div>
+</div>
+<p id="err" style="color:#f88"></p>
+<a href="auction-menu.html" style="color:#ffd700">رجوع</a>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io(),$=(i)=>document.getElementById(i);
+const budget=+new URLSearchParams(location.search).get('b')||100;
+document.body.style.backgroundImage="linear-gradient(#000a,#000a),url('auction"+budget+".jpg')";
+const myName=()=>$('name').value.trim()||'لاعب';
+const tier=(r)=>r>=90?'gold':r>=75?'silver':'bronze';
+$('title').textContent='مزاد '+budget+' مليون';
+$('create').onclick=()=>socket.emit('a_create',{name:myName(),budget});
+$('join').onclick=()=>socket.emit('a_join',{code:$('code').value,name:myName()});
+$('start').onclick=()=>socket.emit('a_start');
+$('bid').onclick=()=>socket.emit('a_bid',Number($('amount').value));
+$('skip').onclick=()=>socket.emit('a_skip');
+socket.on('a_err',(m)=>$('err').textContent=m);
+socket.on('a_state',(d)=>{
+  $('lobby').hidden=true;$('game').hidden=false;$('err').textContent='';
+  const who=(id)=>(d.players.find((p)=>p.id===id)||{}).name;
+  const total=(p)=>p.team.reduce((a,x)=>a+x.rate,0);
+  $('info').textContent='الكود: '+d.code+' | اللاعبين: '+d.players.length;
+  $('start').hidden=d.started||d.players.length!==2;
+  $('cardbox').innerHTML=d.over?'<h1>المزاد خلص!</h1>':d.player?'<div class="card '+tier(d.rate)+'"><h1>'+d.rate+'</h1>'+d.player+'</div>':'<h2>مستنيين صاحبك...</h2>';
+  $('price').textContent=d.started&&!d.over?'السعر: '+d.price+' | الدور على: '+who(d.turn):'';
+  $('controls').hidden=d.turn!==socket.id;
+  $('msg').textContent=d.msg||'';
+  const list=d.over?[...d.players].sort((a,b)=>total(b)-total(a)):d.players;
+  $('teams').innerHTML=(d.over&&list[0]?'<h2>🏆 الكسبان: '+list[0].name+'</h2>':'')+list.map((p)=>'<h3>'+p.name+' — معاه '+p.money+(d.over?' | المجموع: '+total(p):'')+'</h3>'+p.team.map((x)=>'<span class="mini '+tier(x.rate)+'">'+x.name+' '+x.rate+'</span>').join('')).join('');
+});
+</script>
+<script src="snow.js"></script>
+</body></html>
