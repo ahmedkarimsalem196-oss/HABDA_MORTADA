@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>هبدة مرتدة</title>
+<style>
+body{margin:0;min-height:100vh;text-align:center;font-family:sans-serif;color:#fff;background:linear-gradient(#0007,#0007),url('habda.jpg') center top/100% auto no-repeat #0b1030}
+.box{padding:20px;padding-top:40vh;display:flex;flex-direction:column;align-items:center;gap:14px}
+#game{display:none}
+input{font-size:20px;padding:10px;border-radius:10px;border:0;text-align:center}
+.btn{font-size:22px;font-weight:bold;padding:12px 34px;border:0;border-radius:30px;background:#ffd700;color:#000}
+#buzz{font-size:40px;padding:26px 50px}
+</style></head>
+<body>
+<div class="box" id="lobby">
+  <input id="name" placeholder="اسمك">
+  <button class="btn" id="create">إنشاء روم</button>
+  <input id="code" placeholder="الكود" maxlength="4">
+  <button class="btn" id="join">دخول</button>
+  <p id="err" style="color:#ff8080"></p>
+  <a href="modes.html" style="color:#ffd700">رجوع</a>
+</div>
+<div class="box" id="game">
+  <h3>كود الروم: <span id="roomcode" style="color:#ffd700"></span></h3>
+  <h3>أول واحد يوصل 10 نقط يكسب</h3>
+  <h2 id="q" style="white-space:pre-line"></h2>
+  <input id="ans" placeholder="اكتب الإجابة">
+  <button class="btn" id="buzz">هبد!</button>
+  <button class="btn" id="giveup">استسلم</button>
+  <p id="msg"></p><pre id="scores"></pre>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="winner.js"></script>
+<script>
+const socket=io(),$=(i)=>document.getElementById(i);
+const myName=()=>$('name').value.trim()||'لاعب';
+const fmt=(s)=>Object.entries(s).map(([n,v])=>n+': '+v).join('\n');
+$('create').onclick=()=>socket.emit('create_room',myName());
+$('join').onclick=()=>socket.emit('join_room',{code:$('code').value,name:myName()});
+$('buzz').onclick=()=>socket.emit('buzz',$('ans').value);
+$('giveup').onclick=()=>socket.emit('giveup');
+socket.on('join_error',(m)=>$('err').textContent=m);
+socket.on('joined',(c)=>{$('lobby').style.display='none';$('game').style.display='flex';$('roomcode').textContent=c;});
+socket.on('question',(t)=>{$('q').textContent=t;$('msg').textContent='';$('ans').value='';});
+socket.on('scores',(s)=>$('scores').textContent=fmt(s));
+socket.on('result',(r)=>{$('msg').textContent=r.timeout?'الإجابة: '+r.answer:r.name+(r.correct?' جاوب صح!':' غلط!');$('scores').textContent=fmt(r.scores);});
+socket.on('winner',(w)=>{$('scores').textContent=fmt(w.scores);showWinner(w.name);});
+</script>
+<script src="snow.js"></script>
+</body></html>
