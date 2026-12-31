@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استاد المعلومات</title>
+<style>
+body{margin:0;min-height:100vh;background:#06210f url("info.jpeg") center/cover fixed;color:#fff;font-family:sans-serif;text-align:center}
+.box{max-width:420px;margin:0 auto;padding:16px;background:rgba(0,0,0,.7);min-height:100vh;box-sizing:border-box}
+input,button{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border-radius:30px;border:2px solid #3ddc84;font-size:18px}
+button{background:#0d4d2a;color:#fff}
+.mine{background:#b8860b}
+.ok{background:#1b8a3a}
+.no{background:#b3261e}
+#game{display:none}
+#q{font-size:21px;padding:16px;border:2px solid #3ddc84;border-radius:16px;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>استاد المعلومات</h2>
+  <div id="start">
+    <input id="name" placeholder="اسمك">
+    <button onclick="create()">اعمل روم</button>
+    <input id="code" placeholder="كود الروم">
+    <button onclick="join()">ادخل الروم</button>
+  </div>
+  <div id="game">
+    <div>الكود: <b id="room"></b></div>
+    <h3 id="scores"></h3>
+    <h2 id="time"></h2>
+    <div id="q">مستنيين اللاعب التاني...</div>
+    <div id="opts"></div>
+    <h3 id="msg"></h3>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="snow.js"></script>
+<script src="winner.js"></script>
+<script>
+const socket = io();
+const $ = (id) => document.getElementById(id);
+const myName = () => $("name").value.trim() || "لاعب";
+let clock;
+
+function create(){ socket.emit("info_create", myName()); }
+function join(){ socket.emit("info_join", { code: $("code").value, name: myName() }); }
+function showScores(s){
+  $("scores").textContent = Object.entries(s).map(([n, p]) => n + ": " + p).join("  |  ");
+}
+
+socket.on("info_joined", (d) => {
+  $("start").style.display = "none";
+  $("game").style.display = "block";
+  $("room").textContent = d.code;
+});
+socket.on("info_error", (m) => alert(m));
+socket.on("info_players", (p) => $("scores").textContent = p.join("  |  "));
+
+socket.on("info_question", (d) => {
+  showScores(d.scores);
+  $("q").textContent = d.text;
+  $("msg").textContent = "";
+  $("opts").innerHTML = "";
+  d.options.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    b.onclick = () => {
+      socket.emit("info_answer", i);
+      document.querySelectorAll("#opts button").forEach((x) => x.disabled = true);
+      b.className = "mine";
+    };
+    $("opts").appendChild(b);
+  });
+  let left = d.seconds;
+  clearInterval(clock);
+  $("time").textContent = left;
+  clock = setInterval(() => {
+    left--;
+    $("time").textContent = Math.max(left, 0);
+    if (left <= 0) clearInterval(clock);
+  }, 1000);
+});
+
+socket.on("info_result", (d) => {
+  clearInterval(clock);
+  showScores(d.scores);
+  document.querySelectorAll("#opts button").forEach((b, i) => {
+    b.disabled = true;
+    if (i === d.right) b.className = "ok";
+    else if (b.className === "mine") b.className = "no";
+  });
+  if (d.tie) $("msg").textContent = "تعادل! سؤال فاصل";
+});
+
+socket.on("info_end", (d) => {
+  $("msg").textContent = d.winner + " كسبان!";
+  if (window.showWinner) showWinner(d.winner);
+});
+</script>
+</body>
+</html>
